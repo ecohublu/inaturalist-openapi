@@ -7,3 +7,5 @@ dist/
 build/
 .env
 *.sqlite3
+sample-photos/
+sample-photos -mutilple/
