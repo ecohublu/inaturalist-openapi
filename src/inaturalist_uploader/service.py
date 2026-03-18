@@ -51,6 +51,29 @@ class BatchUploadSummary:
     completed_items: int
 
 
+@dataclass(slots=True)
+class BatchDetail:
+    id: int
+    name: str
+    source_dir: str
+    project_id: int | None
+    project_name: str | None
+    site_name: str | None
+    survey_date: str | None
+    status: str
+    image_count: int
+    video_count: int
+    unsupported_count: int
+    total_items: int
+    completed_items: int
+    failed_items: int
+    pending_items: int
+    uploading_items: int
+    created_at: object
+    started_at: object
+    finished_at: object
+
+
 class BatchRegistry:
     def __init__(self, session: Session):
         self.session = session
@@ -114,6 +137,12 @@ class BatchRegistry:
             video_files=video_files,
             unsupported_files=unsupported_files,
         )
+
+    def list_batches(self) -> list[UploadBatch]:
+        return self.session.scalars(select(UploadBatch).order_by(UploadBatch.id.desc())).all()
+
+    def get_batch(self, batch_id: int) -> UploadBatch | None:
+        return self.session.get(UploadBatch, batch_id)
 
     def _register_folder_batch(
         self,
@@ -340,6 +369,41 @@ class UploadService:
 
     def scan_directory(self, source_dir: Path, *, batch_name: str, project_id: int | None = None) -> ScanSummary:
         return self.registry.scan_directory(source_dir=source_dir, batch_name=batch_name, project_id=project_id)
+
+    def list_batches(self) -> list[UploadBatch]:
+        return self.registry.list_batches()
+
+    def get_batch_detail(self, batch_id: int) -> BatchDetail | None:
+        batch = self.registry.get_batch(batch_id)
+        if batch is None:
+            return None
+
+        completed_items = sum(1 for item in batch.items if item.status == UploadStatus.COMPLETED)
+        failed_items = sum(1 for item in batch.items if item.status == UploadStatus.FAILED)
+        pending_items = sum(1 for item in batch.items if item.status == UploadStatus.PENDING)
+        uploading_items = sum(1 for item in batch.items if item.status in ACTIVE_UPLOAD_STATUSES)
+
+        return BatchDetail(
+            id=batch.id,
+            name=batch.name,
+            source_dir=batch.source_dir,
+            project_id=batch.project_id,
+            project_name=batch.project_name,
+            site_name=batch.site_name,
+            survey_date=batch.survey_date,
+            status=batch.status,
+            image_count=batch.image_count,
+            video_count=batch.video_count,
+            unsupported_count=batch.unsupported_count,
+            total_items=len(batch.items),
+            completed_items=completed_items,
+            failed_items=failed_items,
+            pending_items=pending_items,
+            uploading_items=uploading_items,
+            created_at=batch.created_at,
+            started_at=batch.started_at,
+            finished_at=batch.finished_at,
+        )
 
     def upload_pending_batch(
         self,

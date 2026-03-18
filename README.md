@@ -261,6 +261,36 @@ With batch limit:
 docker compose run --rm uploader inat-uploader upload-open-batches --limit-per-batch 5
 ```
 
+### List All Batches
+
+```powershell
+docker compose run --rm uploader inat-uploader list-batches
+```
+
+This prints one line per batch, including:
+
+- batch id
+- project
+- site
+- survey date
+- batch status
+- total items
+- completed / uploading / pending / failed counts
+
+### Show One Batch
+
+```powershell
+docker compose run --rm uploader inat-uploader show-batch 1
+```
+
+This prints detailed information for a single batch, including:
+
+- source directory
+- project id
+- media counts
+- item status counts
+- created / started / finished timestamps
+
 ## Upload Workflow
 
 The uploader works in two stages:
@@ -274,6 +304,8 @@ The uploader works in two stages:
    - creates observations
    - uploads photos
    - records upload state and errors
+
+Use `list-batches` and `show-batch` if you want to inspect the current queue without opening PostgreSQL directly.
 
 This is intentional. It lets you:
 
@@ -311,6 +343,37 @@ The dashboard currently focuses on:
 Refresh behavior:
 
 - auto refresh every 15 minutes
+
+## Frontend / API Endpoints
+
+The dashboard now also exposes JSON endpoints so a separate frontend can reuse the same data without creating extra tables.
+
+Available endpoints:
+
+- `GET /api/dashboard`
+  - summary counts
+  - batch list
+  - recent failed items
+- `GET /api/batches`
+  - batch list only
+  - supports optional query param: `status`
+- `GET /api/batches/{id}`
+  - single batch detail
+
+Examples:
+
+```text
+http://localhost:8090/api/dashboard
+http://localhost:8090/api/batches
+http://localhost:8090/api/batches?status=已完成
+http://localhost:8090/api/batches/1
+```
+
+Recommended usage:
+
+- use `/api/dashboard` for the main overview page
+- use `/api/batches` for list pages or filters
+- use `/api/batches/{id}` for a detail panel or detail page
 
 ## Swagger UI
 

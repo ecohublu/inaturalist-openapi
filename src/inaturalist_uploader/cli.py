@@ -106,6 +106,70 @@ def scan_tree_command(
         )
 
 
+@app.command("list-batches")
+def list_batches_command() -> None:
+    """List registered batches and their current status."""
+    with managed_session() as session:
+        service = UploadService(session)
+        batches = service.list_batches()
+        if not batches:
+            typer.echo("No batches found.")
+            return
+
+        for batch in batches:
+            detail = service.get_batch_detail(batch.id)
+            assert detail is not None
+            typer.echo(
+                " | ".join(
+                    [
+                        f"#{detail.id}",
+                        detail.project_name or detail.name,
+                        detail.site_name or "-",
+                        detail.survey_date or "-",
+                        detail.status,
+                        f"items={detail.total_items}",
+                        f"done={detail.completed_items}",
+                        f"uploading={detail.uploading_items}",
+                        f"pending={detail.pending_items}",
+                        f"failed={detail.failed_items}",
+                    ]
+                )
+            )
+
+
+@app.command("show-batch")
+def show_batch_command(batch_id: int) -> None:
+    """Show detailed information for one batch."""
+    with managed_session() as session:
+        service = UploadService(session)
+        detail = service.get_batch_detail(batch_id)
+        if detail is None:
+            raise typer.BadParameter(f"Batch {batch_id} was not found.")
+
+        lines = [
+            f"Batch ID: {detail.id}",
+            f"Name: {detail.name}",
+            f"Project: {detail.project_name or '-'}",
+            f"Site: {detail.site_name or '-'}",
+            f"Survey Date: {detail.survey_date or '-'}",
+            f"Project ID: {detail.project_id or '-'}",
+            f"Source Dir: {detail.source_dir}",
+            f"Status: {detail.status}",
+            f"Image Count: {detail.image_count}",
+            f"Video Count: {detail.video_count}",
+            f"Unsupported Count: {detail.unsupported_count}",
+            f"Total Items: {detail.total_items}",
+            f"Completed Items: {detail.completed_items}",
+            f"Uploading Items: {detail.uploading_items}",
+            f"Pending Items: {detail.pending_items}",
+            f"Failed Items: {detail.failed_items}",
+            f"Created At: {detail.created_at}",
+            f"Started At: {detail.started_at or '-'}",
+            f"Finished At: {detail.finished_at or '-'}",
+        ]
+        typer.echo("\n".join(lines))
+
+
 @app.command("upload-batch")
 def upload_batch_command(
     batch_id: int,

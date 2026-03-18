@@ -142,6 +142,108 @@ def test_upload_batch_command(monkeypatch) -> None:
     assert calls["limit"] == 2
 
 
+def test_list_batches_command(monkeypatch) -> None:
+    class DummySession:
+        def commit(self):
+            pass
+
+        def rollback(self):
+            pass
+
+        def close(self):
+            pass
+
+    class DummyBatch:
+        def __init__(self, batch_id: int):
+            self.id = batch_id
+
+    class DummyDetail:
+        def __init__(self):
+            self.id = 3
+            self.name = "batch-3"
+            self.project_name = "project-a"
+            self.site_name = "site-1"
+            self.survey_date = "20260318"
+            self.status = "pending"
+            self.total_items = 5
+            self.completed_items = 1
+            self.uploading_items = 2
+            self.pending_items = 2
+            self.failed_items = 0
+
+    class DummyService:
+        def __init__(self, session):
+            self.session = session
+
+        def list_batches(self):
+            return [DummyBatch(3)]
+
+        def get_batch_detail(self, batch_id):
+            assert batch_id == 3
+            return DummyDetail()
+
+    monkeypatch.setattr(cli, "open_session", lambda: DummySession())
+    monkeypatch.setattr(cli, "UploadService", DummyService)
+
+    result = runner.invoke(cli.app, ["list-batches"])
+
+    assert result.exit_code == 0
+    assert "#3" in result.stdout
+    assert "project-a" in result.stdout
+    assert "items=5" in result.stdout
+
+
+def test_show_batch_command(monkeypatch) -> None:
+    class DummySession:
+        def commit(self):
+            pass
+
+        def rollback(self):
+            pass
+
+        def close(self):
+            pass
+
+    class DummyDetail:
+        id = 4
+        name = "batch-4"
+        project_name = "project-b"
+        site_name = "site-2"
+        survey_date = "20260319"
+        project_id = 281532
+        source_dir = "/app/photos/project-b/site-2/20260319"
+        status = "completed"
+        image_count = 12
+        video_count = 1
+        unsupported_count = 0
+        total_items = 12
+        completed_items = 12
+        uploading_items = 0
+        pending_items = 0
+        failed_items = 0
+        created_at = "2026-03-18T12:00:00Z"
+        started_at = None
+        finished_at = None
+
+    class DummyService:
+        def __init__(self, session):
+            self.session = session
+
+        def get_batch_detail(self, batch_id):
+            assert batch_id == 4
+            return DummyDetail()
+
+    monkeypatch.setattr(cli, "open_session", lambda: DummySession())
+    monkeypatch.setattr(cli, "UploadService", DummyService)
+
+    result = runner.invoke(cli.app, ["show-batch", "4"])
+
+    assert result.exit_code == 0
+    assert "Batch ID: 4" in result.stdout
+    assert "Project: project-b" in result.stdout
+    assert "Image Count: 12" in result.stdout
+
+
 def test_upload_open_batches_command(monkeypatch) -> None:
     calls: dict[str, object] = {}
 
