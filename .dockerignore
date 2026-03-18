@@ -1,0 +1,10 @@
+.git
+.pytest_cache
+.venv
+__pycache__
+*.pyc
+.coverage
+dist
+build
+*.sqlite3
+postgres_data

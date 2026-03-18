@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="refresh" content="{{ refresh_seconds }}">
+  <title>iNaturalist Uploader Dashboard</title>
+  <style>
+    :root {
+      --bg: #f6f0de;
+      --panel: #fffdf7;
+      --line: #ddd4bf;
+      --text: #2f2b24;
+      --muted: #71695d;
+      --brand: #6b8e23;
+      --ok: #2f7d32;
+      --ok-soft: #ddf0dd;
+      --warn: #b88114;
+      --warn-soft: #f7ebc8;
+      --fail: #b4473a;
+      --fail-soft: #f7dfda;
+      --shadow: 0 10px 24px rgba(76, 67, 45, 0.08);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: "Segoe UI", "Noto Sans TC", sans-serif;
+      color: var(--text);
+      background: linear-gradient(180deg, #f3ecd7 0%, #f7f2df 100%);
+    }
+
+    .topbar {
+      border-bottom: 1px solid #d5ccb7;
+      background: rgba(255, 252, 245, 0.95);
+    }
+
+    .topbar-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 16px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-badge {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      background: radial-gradient(circle at top left, #94bc3d, #5d7a1a);
+      color: #fff;
+      font-weight: 800;
+    }
+
+    .brand-copy h1 {
+      margin: 0;
+      font-size: 1.1rem;
+    }
+
+    .brand-copy p {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .refresh-pill {
+      padding: 9px 14px;
+      border-radius: 999px;
+      background: #eef6d2;
+      color: #597718;
+      border: 1px solid #d7e3b4;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .page {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 24px;
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .summary-card,
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      box-shadow: var(--shadow);
+    }
+
+    .summary-card {
+      padding: 18px;
+    }
+
+    .summary-card .label {
+      color: var(--muted);
+      font-size: 0.88rem;
+      margin-bottom: 10px;
+    }
+
+    .summary-card .value {
+      font-size: 1.9rem;
+      font-weight: 800;
+      line-height: 1;
+    }
+
+    .summary-card.ok { background: linear-gradient(180deg, #f8fff0, #eef8de); }
+    .summary-card.warn { background: linear-gradient(180deg, #fff9ed, #faefd5); }
+    .summary-card.fail { background: linear-gradient(180deg, #fff5f4, #fae4e0); }
+
+    .panel {
+      padding: 22px;
+      margin-bottom: 24px;
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .panel-header h2 {
+      margin: 0;
+      font-size: 1.1rem;
+    }
+
+    .panel-header p {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.95rem;
+    }
+
+    th,
+    td {
+      padding: 11px 12px;
+      border-bottom: 1px solid #ece4d0;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th {
+      color: var(--muted);
+      font-size: 0.82rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    tbody tr:hover {
+      background: rgba(243, 238, 224, 0.5);
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      border-radius: 999px;
+      padding: 6px 10px;
+      font-size: 0.8rem;
+      font-weight: 800;
+      border: 1px solid transparent;
+    }
+
+    .pill-ok {
+      background: var(--ok-soft);
+      color: var(--ok);
+      border-color: #b8dfba;
+    }
+
+    .pill-warn {
+      background: var(--warn-soft);
+      color: var(--warn);
+      border-color: #ead79d;
+    }
+
+    .pill-fail {
+      background: var(--fail-soft);
+      color: var(--fail);
+      border-color: #edc0b8;
+    }
+
+    .empty-state {
+      padding: 22px;
+      border: 1px dashed #cfcaaf;
+      border-radius: 16px;
+      background: #faf7ef;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    code {
+      font-family: "Cascadia Code", Consolas, monospace;
+      font-size: 0.84rem;
+      background: #f5f0e5;
+      padding: 2px 6px;
+      border-radius: 6px;
+      color: #5a4f3e;
+    }
+
+    @media (max-width: 1024px) {
+      .summary-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 700px) {
+      .topbar-inner,
+      .page {
+        padding-left: 16px;
+        padding-right: 16px;
+      }
+
+      .summary-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-badge">iN</div>
+        <div class="brand-copy">
+          <h1>iNaturalist Uploader</h1>
+          <p>專案 / 樣區 / 日期批次上傳監控</p>
+        </div>
+      </div>
+      <div class="refresh-pill">每 {{ refresh_seconds // 60 }} 分鐘自動更新</div>
+    </div>
+  </header>
+
+  <main class="page">
+    <section class="summary-grid">
+      <article class="summary-card">
+        <div class="label">總批次</div>
+        <div class="value">{{ snapshot.total_batches }}</div>
+      </article>
+      <article class="summary-card">
+        <div class="label">總影像項目</div>
+        <div class="value">{{ snapshot.total_items }}</div>
+      </article>
+      {% for status_count in snapshot.status_counts %}
+      <article class="summary-card {% if status_count.status == '已完成' %}ok{% elif status_count.status == '失敗' %}fail{% else %}warn{% endif %}">
+        <div class="label">{{ status_count.status }}</div>
+        <div class="value">{{ status_count.count }}</div>
+      </article>
+      {% endfor %}
+    </section>
+
+    <section class="panel">
+      <div class="panel-header">
+        <div>
+          <h2>批次狀態</h2>
+          <p>只保留專案、樣區、日期與目前上傳進度。</p>
+        </div>
+      </div>
+
+      {% if snapshot.batches %}
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>專案</th>
+              <th>樣區</th>
+              <th>日期</th>
+              <th>狀態</th>
+              <th>總數</th>
+              <th>已完成</th>
+              <th>上傳中</th>
+              <th>待上傳</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for batch in snapshot.batches %}
+            <tr>
+              <td>{{ batch.project_name or batch.name }}</td>
+              <td>{{ batch.site_name or "-" }}</td>
+              <td>{{ batch.survey_date or "-" }}</td>
+              <td>
+                {% if batch.display_status == '已完成' %}
+                <span class="pill pill-ok">{{ batch.display_status }}</span>
+                {% elif batch.display_status == '失敗' %}
+                <span class="pill pill-fail">{{ batch.display_status }}</span>
+                {% else %}
+                <span class="pill pill-warn">{{ batch.display_status }}</span>
+                {% endif %}
+              </td>
+              <td>{{ batch.total_items }}</td>
+              <td>{{ batch.completed_items }}</td>
+              <td>{{ batch.uploading_items }}</td>
+              <td>{{ batch.pending_items }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="empty-state">目前沒有批次資料。請先執行 scan 或 scan-tree 建立待上傳清單。</div>
+      {% endif %}
+    </section>
+
+    <section class="panel">
+      <div class="panel-header">
+        <div>
+          <h2>最近失敗項目</h2>
+          <p>保留最近 20 筆失敗紀錄，方便重試前先檢查錯誤訊息。</p>
+        </div>
+      </div>
+
+      {% if snapshot.failed_items %}
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>檔案</th>
+              <th>重試次數</th>
+              <th>錯誤</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in snapshot.failed_items %}
+            <tr>
+              <td>#{{ item.id }}</td>
+              <td><code>{{ item.file_path }}</code></td>
+              <td>{{ item.retry_count }}</td>
+              <td>{{ item.error_message or "-" }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="empty-state">目前沒有失敗項目。</div>
+      {% endif %}
+    </section>
+  </main>
+</body>
+</html>

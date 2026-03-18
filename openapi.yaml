@@ -1,0 +1,1457 @@
+openapi: 3.0.3
+info:
+  title: iNaturalist API
+  version: 1.1.0
+  description: >
+    Expanded OpenAPI 3 specification for publicly documented iNaturalist v1
+    endpoints. This file is intended for Swagger UI / Swagger Editor browsing
+    and integration planning. It is broader than the previous curated subset,
+    but it is still not a guaranteed byte-for-byte mirror of every internal
+    response payload.
+  contact:
+    name: iNaturalist
+    url: https://www.inaturalist.org/pages/developers
+  license:
+    name: Refer to iNaturalist terms and API policies
+    url: https://www.inaturalist.org/pages/api+reference
+externalDocs:
+  description: Official iNaturalist API references
+  url: https://api.inaturalist.org/docs
+servers:
+  - url: https://api.inaturalist.org/v1
+    description: iNaturalist API v1
+tags:
+  - name: Observations
+  - name: Identifications
+  - name: Taxa
+  - name: Users
+  - name: Projects
+  - name: Places
+  - name: Search
+  - name: Controlled Terms
+  - name: Observation Fields
+  - name: Observation Photos
+  - name: Observation Sounds
+  - name: Annotations
+  - name: Comments
+  - name: Posts
+  - name: Messages
+security:
+  - bearerAuth: []
+paths:
+  /annotations:
+    post:
+      tags: [Annotations]
+      summary: Create an annotation
+      description: Authenticated endpoint for creating an observation annotation.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GenericWriteRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/GenericSuccess'
+  /annotations/{id}:
+    delete:
+      tags: [Annotations]
+      summary: Delete an annotation
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/id'
+      responses:
+        '200':
+          $ref: '#/components/responses/GenericSuccess'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /comments:
+    post:
+      tags: [Comments]
+      summary: Create a comment
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GenericWriteRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/GenericSuccess'
+  /comments/{id}:
+    put:
+      tags: [Comments]
+      summary: Update a comment
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GenericWriteRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/GenericSuccess'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags: [Comments]
+      summary: Delete a comment
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/id'
+      responses:
+        '200':
+          $ref: '#/components/responses/GenericSuccess'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /controlled_terms/for_taxon:
+    get:
+      tags: [Controlled Terms]
+      summary: Get controlled terms for a taxon
+      parameters:
+        - name: taxon_id
+          in: query
+          required: true
+          schema:
+            type: integer
+        - name: locale
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Controlled terms for a taxon
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GenericListResponse'
+  /identifications:
+    get:
+      tags: [Identifications]
+      summary: List identifications
+      parameters:
+        - $ref: '#/components/parameters/page'
+        - $ref: '#/components/parameters/perPage'
+        - name: user_id
+          in: query
+          schema:
+            oneOf:
+              - type: integer
+              - type: string
+        - name: observation_id
+          in: query
+          schema:
+            type: integer
+        - name: taxon_id
+          in: query
+          schema:
+            type: integer
+        - name: current
+          in: query
+          schema:
+            type: boolean
+      responses:
+        '200':
+          description: Identification list
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GenericListResponse'
+  /identifications/{id}:
+    get:
+      tags: [Identifications]
+      summary: Get identification by ID
+      parameters:
+        - $ref: '#/components/parameters/id'
+      responses:
+        '200':
+          description: Identification details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GenericSingleResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /identifications/identifiers:
+    get:
+      tags: [Identifications]
+      summary: List identifiers from identification results
+      parameters:
+        - $ref: '#/components/parameters/page'
+        - $ref: '#/components/parameters/perPage'
+      responses:
+        '200':
+          description: Identifier summary list
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GenericListResponse'
+  /identifications/observers:
+    get:
+      tags: [Identifications]
+      summary: List observers from identification results
+      parameters:
+        - $ref: '#/components/parameters/page'
+        - $ref: '#/components/parameters/perPage'
+      responses:
+        '200':
+          description: Observer summary list
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GenericListResponse'
+  /identifications/similar_species:
+    get:
+      tags: [Identifications]
+      summary: Get similar species for an identification query
+      parameters:
+        - name: taxon_id
+          in: query
+          schema:
+            type: integer
+        - name: observation_id
+          in: query
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Similar species results
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GenericListResponse'
+  /identifications/species_counts:
+    get:
+      tags: [Identifications]
+      summary: Get species counts for identifications
+      parameters:
+        - $ref: '#/components/parameters/page'
+        - $ref: '#/components/parameters/perPage'
+      responses:
+        '200':
+          description: Species counts
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GenericListResponse'
+  /messages:
+    get:
+      tags: [Messages]
+      summary: List messages for the authenticated user
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/page'
+        - $ref: '#/components/parameters/perPage'
+      responses:
+        '200':
+          description: Message list
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GenericListResponse'
+  /messages/{id}:
+    get:
+      tags: [Messages]
+      summary: Get message by ID
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/id'
+      responses:
+        '200':
+          description: Message details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GenericSingleResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /messages/unread:
+    get:
+      tags: [Messages]
+      summary: List unread messages
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Unread message list
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GenericListResponse'
+  /observation_field_values:
+    post:
+      tags: [Observation Fields]
+      summary: Create an observation field value
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GenericWriteRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/GenericSuccess'
+  /observation_field_values/{id}:
+    put:
+      tags: [Observation Fields]
+      summary: Update an observation field value
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GenericWriteRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/GenericSuccess'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags: [Observation Fields]
+      summary: Delete an observation field value
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/id'
+      responses:
+        '200':
+          $ref: '#/components/responses/GenericSuccess'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /observation_photos:
+    post:
+      tags: [Observation Photos]
+      summary: Upload a photo to an observation
+      description: Authenticated endpoint for attaching a photo to an observation.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                observation_id:
+                  type: integer
+                file:
+                  type: string
+                  format: binary
+      responses:
+        '200':
+          $ref: '#/components/responses/GenericSuccess'
+  /observation_sounds:
+    post:
+      tags: [Observation Sounds]
+      summary: Upload a sound to an observation
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                observation_id:
+                  type: integer
+                file:
+                  type: string
+                  format: binary
+      responses:
+        '200':
+          $ref: '#/components/responses/GenericSuccess'
+  /observations:
+    get:
+      tags: [Observations]
+      summary: List observations
+      description: Returns a paginated list of observations.
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/page'
+        - $ref: '#/components/parameters/perPage'
+        - name: q
+          in: query
+          schema:
+            type: string
+          description: Full text query
+        - name: user_id
+          in: query
+          schema:
+            oneOf:
+              - type: string
+              - type: integer
+          description: Filter by user ID or login
+        - name: taxon_id
+          in: query
+          schema:
+            oneOf:
+              - type: integer
+              - type: string
+          description: Filter by taxon ID
+        - name: place_id
+          in: query
+          schema:
+            oneOf:
+              - type: integer
+              - type: string
+          description: Filter by place ID
+        - name: quality_grade
+          in: query
+          schema:
+            type: string
+            enum: [research, needs_id, casual]
+        - name: order
+          in: query
+          schema:
+            type: string
+            enum: [asc, desc]
+        - name: order_by
+          in: query
+          schema:
+            type: string
+            example: created_at
+      responses:
+        '200':
+          description: Observation list
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ObservationListResponse'
+    post:
+      tags: [Observations]
+      summary: Create an observation
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GenericWriteRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/GenericSuccess'
+  /observations/{id}:
+    get:
+      tags: [Observations]
+      summary: Get observation by ID
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/id'
+      responses:
+        '200':
+          description: Observation details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ObservationSingleResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags: [Observations]
+      summary: Update an observation
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GenericWriteRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/GenericSuccess'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags: [Observations]
+      summary: Delete an observation
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/id'
+      responses:
+        '200':
+          $ref: '#/components/responses/GenericSuccess'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /observations/{id}/taxon_summary:
+    get:
+      tags: [Observations]
+      summary: Get taxon summary for an observation
+      parameters:
+        - $ref: '#/components/parameters/id'
+      responses:
+        '200':
+          description: Observation taxon summary
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GenericSingleResponse'
+  /observations/histogram:
+    get:
+      tags: [Observations]
+      summary: Get an observation histogram
+      parameters:
+        - name: interval
+          in: query
+          schema:
+            type: string
+            example: month
+        - name: date_field
+          in: query
+          schema:
+            type: string
+            example: observed
+      responses:
+        '200':
+          description: Histogram values
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GenericObjectResponse'
+  /observations/identifiers:
+    get:
+      tags: [Observations]
+      summary: List identifiers for an observation query
+      parameters:
+        - $ref: '#/components/parameters/page'
+        - $ref: '#/components/parameters/perPage'
+      responses:
+        '200':
+          description: Identifier list
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GenericListResponse'
+  /observations/observers:
+    get:
+      tags: [Observations]
+      summary: List observers for an observation query
+      parameters:
+        - $ref: '#/components/parameters/page'
+        - $ref: '#/components/parameters/perPage'
+      responses:
+        '200':
+          description: Observer list
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GenericListResponse'
+  /observations/popular_field_values:
+    get:
+      tags: [Observations]
+      summary: Get popular field values for an observation query
+      parameters:
+        - name: observation_field_id
+          in: query
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Popular field values
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GenericListResponse'
+  /observations/species_counts:
+    get:
+      tags: [Observations]
+      summary: Get species counts for an observation query
+      parameters:
+        - $ref: '#/components/parameters/page'
+        - $ref: '#/components/parameters/perPage'
+      responses:
+        '200':
+          description: Species counts
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GenericListResponse'
+  /observations/taxonomy:
+    get:
+      tags: [Observations]
+      summary: Get taxonomy breakdown for an observation query
+      responses:
+        '200':
+          description: Taxonomy breakdown
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GenericListResponse'
+  /places/{id}:
+    get:
+      tags: [Places]
+      summary: Get place by ID
+      parameters:
+        - $ref: '#/components/parameters/id'
+      responses:
+        '200':
+          description: Place details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceSingleResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /places/autocomplete:
+    get:
+      tags: [Places]
+      summary: Autocomplete places
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema:
+            type: string
+        - $ref: '#/components/parameters/perPage'
+      responses:
+        '200':
+          description: Place autocomplete results
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceListResponse'
+  /places/nearby:
+    get:
+      tags: [Places]
+      summary: Find nearby places
+      parameters:
+        - name: nelat
+          in: query
+          schema:
+            type: number
+        - name: nelng
+          in: query
+          schema:
+            type: number
+        - name: swlat
+          in: query
+          schema:
+            type: number
+        - name: swlng
+          in: query
+          schema:
+            type: number
+        - name: lat
+          in: query
+          schema:
+            type: number
+        - name: lng
+          in: query
+          schema:
+            type: number
+      responses:
+        '200':
+          description: Nearby place results
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceListResponse'
+  /posts:
+    get:
+      tags: [Posts]
+      summary: List posts
+      parameters:
+        - $ref: '#/components/parameters/page'
+        - $ref: '#/components/parameters/perPage'
+        - name: project_id
+          in: query
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Post list
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GenericListResponse'
+  /projects:
+    get:
+      tags: [Projects]
+      summary: List projects
+      parameters:
+        - $ref: '#/components/parameters/page'
+        - $ref: '#/components/parameters/perPage'
+        - name: q
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Project list
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectListResponse'
+  /projects/{id}:
+    get:
+      tags: [Projects]
+      summary: Get project by ID
+      parameters:
+        - $ref: '#/components/parameters/id'
+      responses:
+        '200':
+          description: Project details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectSingleResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags: [Projects]
+      summary: Update a project
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GenericWriteRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/GenericSuccess'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /projects/{id}/add:
+    post:
+      tags: [Projects]
+      summary: Add an observation to a project
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/id'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GenericWriteRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/GenericSuccess'
+  /projects/{id}/members:
+    get:
+      tags: [Projects]
+      summary: List project members
+      parameters:
+        - $ref: '#/components/parameters/id'
+        - $ref: '#/components/parameters/page'
+        - $ref: '#/components/parameters/perPage'
+      responses:
+        '200':
+          description: Project member list
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserListResponse'
+  /projects/{id}/remove:
+    delete:
+      tags: [Projects]
+      summary: Remove an observation from a project
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/id'
+        - name: observation_id
+          in: query
+          schema:
+            type: integer
+      responses:
+        '200':
+          $ref: '#/components/responses/GenericSuccess'
+  /projects/{id}/subscriptions:
+    get:
+      tags: [Projects]
+      summary: List project subscriptions
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/id'
+      responses:
+        '200':
+          description: Project subscription list
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GenericListResponse'
+  /projects/autocomplete:
+    get:
+      tags: [Projects]
+      summary: Autocomplete projects
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema:
+            type: string
+        - $ref: '#/components/parameters/perPage'
+      responses:
+        '200':
+          description: Project autocomplete results
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectListResponse'
+  /search:
+    get:
+      tags: [Search]
+      summary: Search across multiple iNaturalist record types
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: sources
+          in: query
+          schema:
+            type: string
+            example: taxa,projects,places,users
+          description: Comma-separated source types
+        - $ref: '#/components/parameters/page'
+        - $ref: '#/components/parameters/perPage'
+      responses:
+        '200':
+          description: Search results
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SearchResponse'
+  /taxa:
+    get:
+      tags: [Taxa]
+      summary: List taxa
+      parameters:
+        - $ref: '#/components/parameters/page'
+        - $ref: '#/components/parameters/perPage'
+        - name: q
+          in: query
+          schema:
+            type: string
+          description: Name search query
+        - name: rank
+          in: query
+          schema:
+            type: string
+            example: species
+        - name: is_active
+          in: query
+          schema:
+            type: boolean
+      responses:
+        '200':
+          description: Taxon list
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaxonListResponse'
+  /taxa/{id}:
+    get:
+      tags: [Taxa]
+      summary: Get taxon by ID
+      parameters:
+        - $ref: '#/components/parameters/id'
+      responses:
+        '200':
+          description: Taxon details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaxonSingleResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /taxa/{id}/map_layers:
+    get:
+      tags: [Taxa]
+      summary: Get taxon map layers
+      parameters:
+        - $ref: '#/components/parameters/id'
+      responses:
+        '200':
+          description: Taxon map layers
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GenericObjectResponse'
+  /taxa/autocomplete:
+    get:
+      tags: [Taxa]
+      summary: Autocomplete taxa
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema:
+            type: string
+        - $ref: '#/components/parameters/perPage'
+      responses:
+        '200':
+          description: Taxon autocomplete results
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaxonListResponse'
+  /taxa/lifelist_metadata:
+    get:
+      tags: [Taxa]
+      summary: Get lifelist metadata
+      parameters:
+        - name: taxon_ids
+          in: query
+          schema:
+            type: string
+            example: 1,2,3
+        - name: user_id
+          in: query
+          schema:
+            oneOf:
+              - type: integer
+              - type: string
+      responses:
+        '200':
+          description: Lifelist metadata
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GenericListResponse'
+  /users/{id}:
+    get:
+      tags: [Users]
+      summary: Get user by ID or login
+      parameters:
+        - $ref: '#/components/parameters/id'
+      responses:
+        '200':
+          description: User details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserSingleResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /users/{id}/projects:
+    get:
+      tags: [Users]
+      summary: List projects for a user
+      parameters:
+        - $ref: '#/components/parameters/id'
+        - $ref: '#/components/parameters/page'
+        - $ref: '#/components/parameters/perPage'
+      responses:
+        '200':
+          description: User project list
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectListResponse'
+  /users/autocomplete:
+    get:
+      tags: [Users]
+      summary: Autocomplete users
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema:
+            type: string
+        - $ref: '#/components/parameters/perPage'
+      responses:
+        '200':
+          description: User autocomplete results
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserListResponse'
+  /users/me:
+    get:
+      tags: [Users]
+      summary: Get the authenticated user profile
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Current user details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserSingleResponse'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: OAuth2 access token
+  parameters:
+    id:
+      name: id
+      in: path
+      required: true
+      schema:
+        oneOf:
+          - type: integer
+          - type: string
+    page:
+      name: page
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        default: 1
+    perPage:
+      name: per_page
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 200
+        default: 30
+  responses:
+    NotFound:
+      description: Resource not found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    GenericSuccess:
+      description: Generic successful write response
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/GenericObjectResponse'
+  schemas:
+    PaginationMeta:
+      type: object
+      properties:
+        total_results:
+          type: integer
+        page:
+          type: integer
+        per_page:
+          type: integer
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+          example: Not Found
+      additionalProperties: true
+    GenericWriteRequest:
+      type: object
+      additionalProperties: true
+      description: >
+        Placeholder request shape for authenticated write endpoints. The exact
+        nested form data / JSON payload varies by endpoint in official docs.
+    GenericRecord:
+      type: object
+      additionalProperties: true
+    GenericObjectResponse:
+      type: object
+      additionalProperties: true
+    GenericSingleResponse:
+      type: object
+      properties:
+        total_results:
+          type: integer
+        page:
+          type: integer
+        per_page:
+          type: integer
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/GenericRecord'
+      additionalProperties: true
+    GenericListResponse:
+      allOf:
+        - $ref: '#/components/schemas/PaginationMeta'
+        - type: object
+          properties:
+            results:
+              type: array
+              items:
+                $ref: '#/components/schemas/GenericRecord'
+          additionalProperties: true
+    PhotoUrlSet:
+      type: object
+      properties:
+        square_url:
+          type: string
+          format: uri
+        small_url:
+          type: string
+          format: uri
+        medium_url:
+          type: string
+          format: uri
+        large_url:
+          type: string
+          format: uri
+        original_url:
+          type: string
+          format: uri
+      additionalProperties: true
+    TaxonPhoto:
+      type: object
+      properties:
+        id:
+          type: integer
+        license_code:
+          type: string
+        attribution:
+          type: string
+        url:
+          type: string
+          format: uri
+      additionalProperties: true
+    UserSummary:
+      type: object
+      properties:
+        id:
+          type: integer
+        login:
+          type: string
+        name:
+          type: string
+        icon:
+          type: string
+          format: uri
+        observations_count:
+          type: integer
+        identifications_count:
+          type: integer
+        uri:
+          type: string
+          format: uri
+      additionalProperties: true
+    TaxonSummary:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        preferred_common_name:
+          type: string
+        rank:
+          type: string
+        rank_level:
+          type: number
+        iconic_taxon_name:
+          type: string
+        is_active:
+          type: boolean
+        default_photo:
+          $ref: '#/components/schemas/TaxonPhoto'
+      additionalProperties: true
+    ObservationPhoto:
+      type: object
+      properties:
+        id:
+          type: integer
+        license_code:
+          type: string
+        attribution:
+          type: string
+        url:
+          type: string
+          format: uri
+      additionalProperties: true
+    Observation:
+      type: object
+      properties:
+        id:
+          type: integer
+        uri:
+          type: string
+          format: uri
+        species_guess:
+          type: string
+        observed_on:
+          type: string
+        time_observed_at:
+          type: string
+          format: date-time
+          nullable: true
+        quality_grade:
+          type: string
+        location:
+          type: string
+          example: '25.0330,121.5654'
+        place_guess:
+          type: string
+        positional_accuracy:
+          type: integer
+          nullable: true
+        geojson:
+          type: object
+          additionalProperties: true
+        user:
+          $ref: '#/components/schemas/UserSummary'
+        taxon:
+          $ref: '#/components/schemas/TaxonSummary'
+        photos:
+          type: array
+          items:
+            $ref: '#/components/schemas/ObservationPhoto'
+      additionalProperties: true
+    Taxon:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        preferred_common_name:
+          type: string
+        english_common_name:
+          type: string
+        rank:
+          type: string
+        rank_level:
+          type: number
+        iconic_taxon_name:
+          type: string
+        ancestry:
+          type: string
+        is_active:
+          type: boolean
+        observations_count:
+          type: integer
+        default_photo:
+          $ref: '#/components/schemas/TaxonPhoto'
+      additionalProperties: true
+    User:
+      allOf:
+        - $ref: '#/components/schemas/UserSummary'
+        - type: object
+          properties:
+            locale:
+              type: string
+            created_at:
+              type: string
+              format: date-time
+            site_id:
+              type: integer
+            suspended:
+              type: boolean
+          additionalProperties: true
+    Project:
+      type: object
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        slug:
+          type: string
+        project_type:
+          type: string
+        icon:
+          type: string
+          format: uri
+        description:
+          type: string
+        user:
+          $ref: '#/components/schemas/UserSummary'
+      additionalProperties: true
+    Place:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        display_name:
+          type: string
+        admin_level:
+          type: integer
+        bbox_area:
+          type: number
+        location:
+          type: string
+        geometry_geojson:
+          type: object
+          additionalProperties: true
+      additionalProperties: true
+    SearchResult:
+      type: object
+      properties:
+        type:
+          type: string
+          example: Taxon
+        id:
+          oneOf:
+            - type: integer
+            - type: string
+        title:
+          type: string
+        record:
+          type: object
+          additionalProperties: true
+      additionalProperties: true
+    ObservationListResponse:
+      allOf:
+        - $ref: '#/components/schemas/PaginationMeta'
+        - type: object
+          properties:
+            results:
+              type: array
+              items:
+                $ref: '#/components/schemas/Observation'
+          additionalProperties: true
+    ObservationSingleResponse:
+      type: object
+      properties:
+        total_results:
+          type: integer
+        page:
+          type: integer
+        per_page:
+          type: integer
+        results:
+          type: array
+          minItems: 0
+          maxItems: 1
+          items:
+            $ref: '#/components/schemas/Observation'
+      additionalProperties: true
+    TaxonListResponse:
+      allOf:
+        - $ref: '#/components/schemas/PaginationMeta'
+        - type: object
+          properties:
+            results:
+              type: array
+              items:
+                $ref: '#/components/schemas/Taxon'
+          additionalProperties: true
+    TaxonSingleResponse:
+      type: object
+      properties:
+        total_results:
+          type: integer
+        page:
+          type: integer
+        per_page:
+          type: integer
+        results:
+          type: array
+          minItems: 0
+          maxItems: 1
+          items:
+            $ref: '#/components/schemas/Taxon'
+      additionalProperties: true
+    UserListResponse:
+      allOf:
+        - $ref: '#/components/schemas/PaginationMeta'
+        - type: object
+          properties:
+            results:
+              type: array
+              items:
+                $ref: '#/components/schemas/User'
+          additionalProperties: true
+    UserSingleResponse:
+      type: object
+      properties:
+        total_results:
+          type: integer
+        page:
+          type: integer
+        per_page:
+          type: integer
+        results:
+          type: array
+          minItems: 0
+          maxItems: 1
+          items:
+            $ref: '#/components/schemas/User'
+      additionalProperties: true
+    ProjectListResponse:
+      allOf:
+        - $ref: '#/components/schemas/PaginationMeta'
+        - type: object
+          properties:
+            results:
+              type: array
+              items:
+                $ref: '#/components/schemas/Project'
+          additionalProperties: true
+    ProjectSingleResponse:
+      type: object
+      properties:
+        total_results:
+          type: integer
+        page:
+          type: integer
+        per_page:
+          type: integer
+        results:
+          type: array
+          minItems: 0
+          maxItems: 1
+          items:
+            $ref: '#/components/schemas/Project'
+      additionalProperties: true
+    PlaceListResponse:
+      allOf:
+        - $ref: '#/components/schemas/PaginationMeta'
+        - type: object
+          properties:
+            results:
+              type: array
+              items:
+                $ref: '#/components/schemas/Place'
+          additionalProperties: true
+    PlaceSingleResponse:
+      type: object
+      properties:
+        total_results:
+          type: integer
+        page:
+          type: integer
+        per_page:
+          type: integer
+        results:
+          type: array
+          minItems: 0
+          maxItems: 1
+          items:
+            $ref: '#/components/schemas/Place'
+      additionalProperties: true
+    SearchResponse:
+      allOf:
+        - $ref: '#/components/schemas/PaginationMeta'
+        - type: object
+          properties:
+            results:
+              type: array
+              items:
+                $ref: '#/components/schemas/SearchResult'
+          additionalProperties: true

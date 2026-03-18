@@ -1,0 +1,251 @@
+Metadata-Version: 2.4
+Name: inaturalist-uploader
+Version: 0.1.0
+Summary: Track and upload local photos to iNaturalist with PostgreSQL-backed state.
+Requires-Python: >=3.11
+Description-Content-Type: text/markdown
+Requires-Dist: httpx<0.29,>=0.27
+Requires-Dist: pydantic<3.0,>=2.8
+Requires-Dist: pydantic-settings<3.0,>=2.4
+Requires-Dist: sqlalchemy<3.0,>=2.0
+Requires-Dist: psycopg[binary]<4.0,>=3.1
+Requires-Dist: typer<1.0,>=0.12
+Provides-Extra: dev
+Requires-Dist: pytest<9.0,>=8.3; extra == "dev"
+Requires-Dist: pytest-cov<6.0,>=5.0; extra == "dev"
+
+# iNaturalist OpenAPI
+
+This folder contains a Swagger / OpenAPI representation of publicly documented **iNaturalist v1 endpoints**.
+
+## Files
+
+- `openapi.yaml`: OpenAPI 3.0 specification
+- `index.html`: local Swagger UI entry page
+- `serve-swagger.ps1`: simple local static file server for viewing Swagger UI
+- `src/inaturalist_uploader/`: PostgreSQL-backed uploader code
+- `tests/`: pytest-based test coverage for scanner and upload state flow
+- `sql/schema.sql`: PostgreSQL schema reference
+- `uploader.env.example`: uploader environment variable template
+
+## Scope
+
+This is an **expanded documented subset**, not a guaranteed full mirror of the entire iNaturalist API.
+
+Included endpoint groups:
+
+- Annotations
+- Comments
+- Controlled Terms
+- Identifications
+- Messages
+- Observation Fields
+- Observation Photos
+- Observation Sounds
+- Observations
+- Posts
+- Taxa
+- Users
+- Projects
+- Places
+- Search
+
+## Base URL
+
+```text
+https://api.inaturalist.org/v1
+```
+
+## How to Use with Swagger Editor
+
+1. Open https://editor.swagger.io/
+2. Replace the sample content with `openapi.yaml`
+3. Save or export as needed
+
+## How to Run Local Swagger UI
+
+From PowerShell:
+
+```powershell
+cd D:\inaturalist-openapi
+.\serve-swagger.ps1
+```
+
+Then open:
+
+```text
+http://localhost:8088
+```
+
+Notes:
+
+- The page loads `openapi.yaml` from the same folder
+- Running through a local HTTP server is recommended; opening `index.html` directly with `file://` may fail in some browsers
+
+## Uploader
+
+This folder now also contains a minimal iNaturalist uploader project with:
+
+- PostgreSQL-backed upload batch and item tracking
+- file hash dedupe
+- upload state tracking:
+  - `pending`
+  - `observation_created`
+  - `photo_uploaded`
+  - `project_added`
+  - `completed`
+  - `failed`
+- retryable workflow
+- pytest coverage for scan, dedupe, and upload state transitions
+
+### Uploader Structure
+
+- `src/inaturalist_uploader/config.py`: environment loading
+- `src/inaturalist_uploader/models.py`: SQLAlchemy models
+- `src/inaturalist_uploader/client.py`: iNaturalist API client wrapper
+- `src/inaturalist_uploader/service.py`: scan + upload workflow
+- `src/inaturalist_uploader/cli.py`: CLI entrypoint
+
+### Database Tables
+
+- `upload_batches`
+- `upload_items`
+- `inaturalist_records`
+
+### Quick Start
+
+From PowerShell:
+
+```powershell
+cd D:\inaturalist-openapi
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -e .[dev]
+Copy-Item uploader.env.example .env
+```
+
+Edit `.env` and set:
+
+- `DATABASE_URL`
+- `INATURALIST_ACCESS_TOKEN`
+- `DEFAULT_PROJECT_ID` if needed
+
+Initialize the database:
+
+```powershell
+inat-uploader init-db
+```
+
+Register a batch from a local photo directory:
+
+```powershell
+inat-uploader scan D:\photos\my-batch --batch-name batch-001 --project-id 12345
+```
+
+Upload the batch:
+
+```powershell
+inat-uploader upload-batch 1
+```
+
+Retry failed items:
+
+```powershell
+inat-uploader retry-failed 1
+```
+
+### Test Coverage
+
+Run:
+
+```powershell
+pytest
+```
+
+Current tests cover:
+
+- supported photo file discovery
+- file hash generation
+- dedupe during scan
+- successful upload state flow
+- failed upload retry/error recording
+
+### Design Notes
+
+- This is built for PostgreSQL in production, but tests use SQLite for speed.
+- API write payloads still need endpoint-by-endpoint hardening against real iNaturalist responses.
+- Project creation is still assumed to be done in the iNaturalist UI first.
+
+## Notes
+
+- Read endpoints generally do not require authentication.
+- Write endpoints in this spec are marked with bearer auth and use generic request/response placeholders where the official payload shape varies.
+- This spec focuses on practical query and response structures for integration work.
+- For full official API coverage, the main references are:
+  - Official API repo: https://github.com/inaturalist/iNaturalistAPI
+  - Official Swagger UI: https://api.inaturalist.org/docs
+  - Endpoint summary reference: https://pyinaturalist.readthedocs.io/en/v0.14.0/endpoints.html
+
+## Source Basis
+
+This file set was prepared from:
+
+- the official iNaturalist API repository, which states that the API is documented using Swagger / OpenAPI
+- official endpoint group references for v1 endpoints
+
+## Included Endpoint Highlights
+
+- `POST /annotations`
+- `DELETE /annotations/{id}`
+- `POST /comments`
+- `PUT /comments/{id}`
+- `DELETE /comments/{id}`
+- `GET /controlled_terms/for_taxon`
+- `GET /identifications`
+- `GET /identifications/{id}`
+- `GET /identifications/identifiers`
+- `GET /identifications/observers`
+- `GET /identifications/similar_species`
+- `GET /identifications/species_counts`
+- `GET /messages`
+- `GET /messages/{id}`
+- `GET /messages/unread`
+- `POST /observation_field_values`
+- `PUT /observation_field_values/{id}`
+- `DELETE /observation_field_values/{id}`
+- `POST /observation_photos`
+- `POST /observation_sounds`
+- `GET /observations`
+- `POST /observations`
+- `GET /observations/{id}`
+- `PUT /observations/{id}`
+- `DELETE /observations/{id}`
+- `GET /observations/{id}/taxon_summary`
+- `GET /observations/histogram`
+- `GET /observations/identifiers`
+- `GET /observations/observers`
+- `GET /observations/popular_field_values`
+- `GET /observations/species_counts`
+- `GET /observations/taxonomy`
+- `GET /posts`
+- `GET /projects`
+- `GET /projects/{id}`
+- `PUT /projects/{id}`
+- `POST /projects/{id}/add`
+- `DELETE /projects/{id}/remove`
+- `GET /projects/{id}/members`
+- `GET /projects/{id}/subscriptions`
+- `GET /projects/autocomplete`
+- `GET /places/{id}`
+- `GET /places/autocomplete`
+- `GET /places/nearby`
+- `GET /search`
+- `GET /taxa`
+- `GET /taxa/{id}`
+- `GET /taxa/{id}/map_layers`
+- `GET /taxa/autocomplete`
+- `GET /taxa/lifelist_metadata`
+- `GET /users/{id}`
+- `GET /users/{id}/projects`
+- `GET /users/autocomplete`
+- `GET /users/me`

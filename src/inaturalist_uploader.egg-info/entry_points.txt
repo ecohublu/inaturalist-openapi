@@ -1,0 +1,2 @@
+[console_scripts]
+inat-uploader = inaturalist_uploader.cli:app
